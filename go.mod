@@ -3,7 +3,9 @@ module github.com/cloudfly/docx
 go 1.22.2
 
 require (
-	github.com/rs/zerolog v1.33.0
+	github.com/cloudfly/flagx v0.2.10
+	github.com/cloudfly/protox v0.0.14
+	github.com/rs/zerolog v1.34.0
 	github.com/stretchr/testify v1.10.0
 	go.mongodb.org/mongo-driver/v2 v2.0.0-beta2
 )
@@ -23,5 +25,6 @@ require (
 	golang.org/x/sync v0.8.0 // indirect
 	golang.org/x/sys v0.25.0 // indirect
 	golang.org/x/text v0.18.0 // indirect
+	google.golang.org/protobuf v1.33.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )

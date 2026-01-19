@@ -2,112 +2,85 @@ package docx
 
 import (
 	"context"
-	"os"
-	"strings"
+	"flag"
 	"testing"
-	"time"
 
-	"github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/assert"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-const (
-	MONGO_URI_ENV  = "MONGO_URI"
-	MONGO_DATABASE = "docx_unit_test"
-)
-
-type TestPerson struct {
-	Name     string    `bson:"name"`
-	Age      int32     `bson:"age"`
-	Birthday time.Time `bson:"birthday"`
-	Health   bool      `bson:"health"`
-	Habbits  []string  `bson:"habbits"`
+type TestData struct {
+	Base `bson:",inline"`
+	Name string `bson:"name"`
+	Age  int    `bson:"age"`
 }
 
-func (person TestPerson) Indexes() map[string]Index {
-	return map[string]Index{
-		"idx_name": {
-			Attributes: []string{"name"},
-			Unique:     true,
-		},
+func (td *TestData) GetBase() *Base {
+	return &td.Base
+}
+
+func (td *TestData) Collection() string {
+	return "test_data"
+}
+
+func TestCRUD(t *testing.T) {
+	err := flag.Set("docx.mongo.uri", "mongodb://127.0.0.1:27017/test_db")
+	if err != nil {
+		t.Fatalf("failed to set mongo uri flag: %v", err)
 	}
-}
-
-func getTestMongoUri() string {
-	uri := os.Getenv(MONGO_URI_ENV)
-	if uri == "" {
-		uri = "mongodb://localhost:27017"
+	if err := Connect(); err != nil {
+		t.Fatalf("Failed to connect to mongodb: %v", err)
 	}
-	if !strings.HasPrefix(uri, "mongodb://") {
-		uri = "mongodb://" + uri
-	}
-	return uri
-}
 
-func testBind(ctx context.Context, assert *require.Assertions) {
-	testCollection := collectionFromModel(TestPerson{})
-	client, err := mongo.Connect(options.Client().ApplyURI(getTestMongoUri()))
-	assert.NoError(err)
+	ctx := context.Background()
+	var createdData *TestData
 
-	Init(client, MONGO_DATABASE)
-
-	assert.NoError(Bind(ctx, TestPerson{}))
-
-	collectionNames, err := Default.client.Database(MONGO_DATABASE).ListCollectionNames(ctx, bson.D{})
-	assert.NoError(err)
-	assert.Contains(collectionNames, testCollection, "The `testperson` should exist in collections %s", collectionNames)
-}
-
-func testUnbind(ctx context.Context, assert *require.Assertions) {
-	testCollection := collectionFromModel(TestPerson{})
-	assert.NoError(Unbind(ctx, TestPerson{}))
-	collectionNames, err := Default.client.Database(MONGO_DATABASE).ListCollectionNames(ctx, bson.D{})
-	assert.NoError(err)
-	assert.NotContains(collectionNames, testCollection, "The `testperson` should not exist in collections %s", collectionNames)
-}
-
-func TestDocx(t *testing.T) {
-
-	t.Run("Basic", func(t *testing.T) {
-		var (
-			assert         = require.New(t)
-			ctx            = context.Background()
-			testCollection = collectionFromModel(TestPerson{})
-		)
-
-		testBind(ctx, assert)
-		defer testUnbind(ctx, assert)
-
-		indexes := Default.client.Database(MONGO_DATABASE).Collection(testCollection).Indexes()
-		cursor, err := indexes.List(ctx)
-		assert.NoError(err)
-		var idxData []struct {
-			Name   string         `bson:"name"`
-			Key    map[string]int `bson:"key"`
-			Unique bool           `bson:"unique"`
-			Sparse bool           `bson:"sparse"`
+	t.Run("Create", func(t *testing.T) {
+		data := TestData{
+			Name: "test-user",
+			Age:  18,
 		}
-		assert.NoError(cursor.All(ctx, &idxData))
-		assert.Equal(len(idxData), 3)
+		inserted, err := Insert(&data).Do(ctx)
+		assert.NoError(t, err)
+		assert.NotNil(t, inserted)
+		assert.NotEmpty(t, inserted.Id)
+		assert.Equal(t, "test-user", inserted.Name)
+		createdData = inserted
+	})
 
-		for _, idx := range idxData {
-			switch idx.Name {
-			case idIndexName:
-				assert.Contains(idx.Key, "_id")
-			case createAtIndexName:
-				assert.Contains(idx.Key, "meta.createAt")
-				assert.False(idx.Unique)
-				assert.True(idx.Sparse)
-			case "idx_name":
-				assert.Contains(idx.Key, "data.name")
-				assert.True(idx.Unique)
-				assert.True(idx.Sparse)
-			default:
-				assert.Fail("unknown index name '%s'", idx.Name)
-			}
-		}
+	if createdData == nil {
+		t.Fatal("Create step failed, cannot proceed with other tests")
+	}
 
+	t.Run("Read", func(t *testing.T) {
+		var found TestData
+		err := GetInto(&found).ById(createdData.Id).Do(ctx)
+		assert.NoError(t, err)
+		assert.Equal(t, createdData.Id, found.Id)
+		assert.Equal(t, "test-user", found.Name)
+		assert.Equal(t, 18, found.Age)
+	})
+
+	t.Run("Update", func(t *testing.T) {
+		updateData := *createdData
+		updateData.Age = 25
+		err := Update(&updateData).Filter(bson.M{"_id": createdData.Id}).Do(ctx)
+		assert.NoError(t, err)
+
+		var updated TestData
+		err = GetInto(&updated).ById(createdData.Id).Do(ctx)
+		assert.NoError(t, err)
+		assert.Equal(t, 25, updated.Age)
+	})
+
+	t.Run("Delete", func(t *testing.T) {
+		filter := &TestData{}
+		filter.Id = createdData.Id
+		err := DeleteWhere(filter).Do(ctx)
+		assert.NoError(t, err)
+
+		var deleted TestData
+		err = GetInto(&deleted).ById(createdData.Id).Do(ctx)
+		assert.Error(t, err) // Should be an error, e.g., mongo.ErrNoDocuments
 	})
 }

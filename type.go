@@ -1,49 +1,45 @@
 package docx
 
 import (
-	"time"
+	"github.com/cloudfly/protox/utils"
 )
 
 const (
 	IdKey         = "_id"
-	MetaKey       = "meta"
-	DataKey       = "data"
 	LockExpireKey = "lockExpireAt"
 	LockSecretKey = "lockSecret"
 	VersionKey    = "version"
-	TagKey        = "tags"
 	CreateAtKey   = "createAt"
 	UpdateAtKey   = "updateAt"
-	RawIdKey      = "rawId"
 )
 
-type Meta struct {
-	RawId        string   `json:"-" bson:"rawId"`
-	LockSecret   string   `json:"-" bson:"lockSecret"`
-	LockExpireAt int64    `json:"lockExpireAt" bson:"lockExpireAt"`
-	Tags         []string `json:"tags" bson:"tags"`
-	Version      int64    `json:"version" bson:"version"`
-	CreateAt     int64    `json:"createAt" bson:"createAt"`
-	UpdateAt     int64    `json:"updateAt" bson:"updateAt"`
+type Base = utils.Base
+type Index = utils.Index
+
+type Model[T any] interface {
+	*T
+	GetBase() *Base
 }
 
-func DefaultMeta() *Meta {
-	return &Meta{
-		Version:  1,
-		CreateAt: time.Now().Unix(),
-		UpdateAt: time.Now().Unix(),
+type MyStructure struct {
+	base *Base
+}
+
+func (p *MyStructure) GetBase() *Base {
+	return p.base
+}
+
+type MyRequest[T any, M Model[T]] struct {
+	data M
+}
+
+func NewRequest[T any, M Model[T]](data M) *MyRequest[T, M] {
+	return &MyRequest[T, M]{
+		data: data,
 	}
 }
 
-// Resource 代表一个资源数据， Rser 与 Client 之间的交互使用 json 编码，与 mongo 之间使用 bson 编码
-type Resource struct {
-	Id   string `json:"id" bson:"_id"`
-	Meta *Meta  `json:"meta,omitempty" bson:"meta"`
-	Data any    `json:"-" bson:"data"`
-}
-
-type Index struct {
-	Name       string   `json:"name"`
-	Attributes []string `json:"attributes"`
-	Unique     bool     `json:"unique"`
+func init() {
+	r := NewRequest(&MyStructure{})
+	_ = r
 }
