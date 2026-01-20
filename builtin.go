@@ -23,7 +23,7 @@ var (
 // increase it and then return the new version)
 func getNewVersion(ctx context.Context, name string, n int64) (int64, error) {
 	// Try to update the version and get the result.
-	result := Collection(versionCollection).FindOneAndUpdate(ctx, bson.M{"name": name}, bson.M{
+	result := db.Collection(versionCollection).FindOneAndUpdate(ctx, bson.M{"name": name}, bson.M{
 		"$inc": bson.M{"version": n},
 	}, options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After))
 	err := result.Err()

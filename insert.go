@@ -9,19 +9,26 @@ import (
 )
 
 type InsertRequest[T any, M Model[T]] struct {
-	data M
+	data    M
+	options *RequestOption
 }
 
-func Insert[T any, M Model[T]](data M) *InsertRequest[T, M] {
+func Insert[T any, M Model[T]](data M, options ...Option) *InsertRequest[T, M] {
 	req := &InsertRequest[T, M]{
 		data: data,
+		options: &RequestOption{
+			collection: CollectionName(data),
+		},
+	}
+	for _, opt := range options {
+		opt(req.options)
 	}
 	return req
 }
+
 func (r *InsertRequest[T, M]) Do(ctx context.Context) (*T, error) {
-	collectionName := collectionName(r.data)
 	// Init the meta data and ID for resource data.
-	version, err := getNewVersion(ctx, collectionName, 1)
+	version, err := getNewVersion(ctx, r.options.collection, 1)
 	if err != nil {
 		return nil, fmt.Errorf("get version error: %w", Error(err))
 	}
@@ -32,7 +39,7 @@ func (r *InsertRequest[T, M]) Do(ctx context.Context) (*T, error) {
 	base.UpdateAt = time.Now().UnixMilli()
 	base.Id = bson.NewObjectID().Hex()
 
-	coll := Collection(collectionName)
+	coll := db.Collection(r.options.collection)
 	result, err := coll.InsertOne(ctx, r.data)
 	if err != nil {
 		return nil, fmt.Errorf("insert error: %w", Error(err))
@@ -47,12 +54,16 @@ func (r *InsertRequest[T, M]) Do(ctx context.Context) (*T, error) {
 }
 
 type InsertManyRequest[T any, M Model[T]] struct {
-	data []M
+	options *RequestOption
+	data    []M
 }
 
 func InsertMany[T any, M Model[T]](data ...M) *InsertManyRequest[T, M] {
 	req := &InsertManyRequest[T, M]{
 		data: data,
+		options: &RequestOption{
+			collection: CollectionName(data[0]),
+		},
 	}
 	return req
 }
@@ -61,9 +72,8 @@ func (r *InsertManyRequest[T, M]) Do(ctx context.Context) error {
 	if len(r.data) == 0 {
 		return nil
 	}
-	collectionName := collectionName(r.data[0])
 	// Init the meta data and ID for resource data.
-	version, err := getNewVersion(ctx, collectionName, int64(len(r.data)))
+	version, err := getNewVersion(ctx, r.options.collection, int64(len(r.data)))
 	if err != nil {
 		return fmt.Errorf("get version error: %w", Error(err))
 	}
@@ -75,7 +85,7 @@ func (r *InsertManyRequest[T, M]) Do(ctx context.Context) error {
 		base.CreateAt = timestamp
 		base.UpdateAt = timestamp
 	}
-	coll := Collection(collectionName)
+	coll := db.Collection(r.options.collection)
 	_, err = coll.InsertMany(ctx, r.data)
 	if err != nil {
 		return fmt.Errorf("insert error: %w", Error(err))

@@ -3,39 +3,35 @@ package docx
 import (
 	"context"
 	"fmt"
+	"reflect"
 
 	"github.com/rs/zerolog/log"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-type UpdateRequest[T any, M Model[T]] struct {
-	data   *T
-	filter any
-	upsert bool
+type UpdateRequest struct {
+	data    any
+	options *RequestOption
 }
 
-func Update[T any, M Model[T]](data *T) *UpdateRequest[T, M] {
-	req := &UpdateRequest[T, M]{
+func Update(data any, options ...Option) *UpdateRequest {
+	req := &UpdateRequest{
 		data: data,
+		options: &RequestOption{
+			collection: CollectionName(reflect.New(reflect.TypeOf(data)).Interface()),
+		},
+	}
+	for _, opt := range options {
+		opt(req.options)
 	}
 	return req
 }
 
-func (r *UpdateRequest[T, M]) Upsert(upsert bool) *UpdateRequest[T, M] {
-	r.upsert = upsert
-	return r
-}
-
-func (r *UpdateRequest[T, M]) Filter(filter any) *UpdateRequest[T, M] {
-	r.filter = filter
-	return r
-}
-
-func (r *UpdateRequest[T, M]) Do(ctx context.Context) error {
-	collectionName := collectionName(r.data)
-	coll := Collection(collectionName)
-	log.Ctx(ctx).Debug().Interface("filter", r.filter).Interface("data", r.data).Msg("Updating documents")
-	_, err := coll.UpdateMany(ctx, r.filter, r.data, options.Update().SetUpsert(r.upsert))
+func (r *UpdateRequest) Do(ctx context.Context) error {
+	log.Ctx(ctx).Debug().Interface("filter", r.options.filter).Interface("data", r.data).Msg("Updating documents")
+	data := bson.M{"$set": r.data}
+	_, err := db.Collection(r.options.collection).UpdateMany(ctx, r.options.filter, data, options.Update().SetUpsert(r.options.upsert))
 	if err != nil {
 		return fmt.Errorf("update many error: %w", err)
 	}

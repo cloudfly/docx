@@ -6,69 +6,43 @@ import (
 	"reflect"
 
 	"github.com/rs/zerolog/log"
-	"go.mongodb.org/mongo-driver/v2/bson"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-type SelectRequest[T any, M Model[T]] struct {
-	dst      *[]T
-	filter   any
-	page     int64
-	pageSize int64
-	orderBy  []string
-	fields   []string
+type SelectRequest struct {
+	options *RequestOption
 }
 
-func SelectInto[T any, M Model[T]](dst *[]T) *SelectRequest[T, M] {
-	req := &SelectRequest[T, M]{
-		dst: dst,
+// SelectInto create a select request, which is used to select data from mongodb server, and decode into the dst.
+func SelectInto[T any](dst []*T, opts ...Option) *SelectRequest {
+	req := &SelectRequest{
+		options: &RequestOption{
+			dst:        dst,
+			collection: CollectionName(reflect.New(reflect.TypeOf(dst).Elem().Elem())),
+		},
+	}
+	for _, opt := range opts {
+		opt(req.options)
 	}
 	return req
 }
 
-func (r *SelectRequest[T, M]) Where(filter any) *SelectRequest[T, M] {
-	r.filter = filter
-	return r
-}
-
-func (r *SelectRequest[T, M]) Page(page int64) *SelectRequest[T, M] {
-	r.page = page
-	return r
-}
-
-func (r *SelectRequest[T, M]) PageSize(pageSize int64) *SelectRequest[T, M] {
-	r.pageSize = pageSize
-	return r
-}
-
-func (r *SelectRequest[T, M]) OrderBy(orderBy []string) *SelectRequest[T, M] {
-	r.orderBy = orderBy
-	return r
-}
-func (r *SelectRequest[T, M]) Fields(fields []string) *SelectRequest[T, M] {
-	r.fields = fields
-	return r
-}
-
-func (r *SelectRequest[T, M]) Do(ctx context.Context) error {
-	collectionName := collectionName(reflect.New(reflect.TypeOf(r.dst).Elem()).Interface())
-
-	filter := reviseFilter(r.filter)
-	sort := reviseFilter(parseSort(r.orderBy))
-	skip := (r.page - 1) * r.pageSize
+func (r *SelectRequest) Do(ctx context.Context) error {
+	filter := reviseFilter(r.options.filter)
+	sort := reviseFilter(parseSort(r.options.orderBy))
+	skip := (r.options.page - 1) * r.options.pageSize
 	if skip < 0 {
 		skip = 0
 	}
 
 	opt := options.Find().
-		SetSort(sort).SetLimit(r.pageSize).SetSkip(skip).SetProjection(projection(r.fields))
+		SetSort(sort).SetLimit(r.options.pageSize).SetSkip(skip).SetProjection(projection(r.options.fields))
 	log.Ctx(ctx).Debug().
-		Str("collection", collectionName).
-		Interface("filter", filter).Interface("sort", sort).Int64("limit", r.pageSize).Int64("skip", skip).
+		Str("collection", r.options.collection).
+		Interface("filter", filter).Interface("sort", sort).Int64("limit", r.options.pageSize).Int64("skip", skip).
 		Msg("Finding the resource")
-	coll := Collection(collectionName)
-	cursor, err := coll.Find(ctx, filter, opt)
+
+	cursor, err := db.Collection(r.options.collection).Find(ctx, filter, opt)
 	if err != nil {
 		return err
 	}
@@ -77,62 +51,41 @@ func (r *SelectRequest[T, M]) Do(ctx context.Context) error {
 	}
 	defer cursor.Close(ctx)
 
-	if err = cursor.All(ctx, r.dst); err != nil {
+	if err = cursor.All(ctx, r.options.dst); err != nil {
 		return err
 	}
-
 	return nil
 }
 
-type GetRequest[T any, M Model[T]] struct {
-	dst    *T
-	filter any
-	fields []string
-	id     string
+type GetRequest struct {
+	options *RequestOption
 }
 
-func GetInto[T any, M Model[T]](dst *T) *GetRequest[T, M] {
-	req := &GetRequest[T, M]{
-		dst: dst,
+func Get[T any](dst *T, opts ...Option) *GetRequest {
+	req := &GetRequest{
+		options: &RequestOption{
+			dst:        dst,
+			collection: CollectionName(dst),
+		},
+	}
+	for _, opt := range opts {
+		opt(req.options)
 	}
 	return req
 }
 
-func (r *GetRequest[T, M]) Where(filter any) *GetRequest[T, M] {
-	r.filter = filter
-	return r
-}
-
-func (r *GetRequest[T, M]) ById(id string) *GetRequest[T, M] {
-	r.id = id
-	return r
-}
-
-func (r *GetRequest[T, M]) Fields(fields ...string) *GetRequest[T, M] {
-	r.fields = fields
-	return r
-}
-func (r *GetRequest[T, M]) Do(ctx context.Context) error {
-	collectionName := collectionName(reflect.New(reflect.TypeOf(r.dst).Elem()).Interface())
-	coll := Collection(collectionName)
+func (r *GetRequest) Do(ctx context.Context) error {
 	// Find the data.
-	log.Ctx(ctx).Debug().Str("collection", collectionName).Msg("Finding one resource by ID...")
-	findOneOption := options.FindOne().SetProjection(projection(r.fields))
+	log.Ctx(ctx).Debug().Str("collection", r.options.collection).Msg("Finding one resource by ID...")
+	findOneOption := options.FindOne().SetProjection(projection(r.options.fields))
 
-	var result *mongo.SingleResult
-	if r.id != "" {
-		result = coll.FindOne(ctx, bson.M{"_id": r.id}, findOneOption)
-	} else if r.filter != nil {
-		result = coll.FindOne(ctx, r.filter, findOneOption)
-	} else {
-		result = coll.FindOne(ctx, nil, findOneOption)
-	}
+	result := db.Collection(r.options.collection).FindOne(ctx, r.options.filter, findOneOption)
 	if err := result.Err(); err != nil {
-		return fmt.Errorf("find the resource by its ID: %w", Error(err))
+		return fmt.Errorf("find the resource by id: %w", Error(err))
 	}
 
 	// Decode to result.
-	if err := result.Decode(r.dst); err != nil {
+	if err := result.Decode(r.options.dst); err != nil {
 		return fmt.Errorf("decode: %w", Error(err))
 	}
 	return nil

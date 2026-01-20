@@ -1,6 +1,9 @@
 package docx
 
 import (
+	"errors"
+	"reflect"
+
 	"github.com/cloudfly/protox/utils"
 )
 
@@ -21,25 +24,41 @@ type Model[T any] interface {
 	GetBase() *Base
 }
 
-type MyStructure struct {
-	base *Base
+type collectionRequest struct {
+	name string
 }
 
-func (p *MyStructure) GetBase() *Base {
-	return p.base
+func (r *collectionRequest) From(name string) {
+	r.name = name
 }
 
-type MyRequest[T any, M Model[T]] struct {
-	data M
+func (r *collectionRequest) Collection() string {
+	return r.name
 }
 
-func NewRequest[T any, M Model[T]](data M) *MyRequest[T, M] {
-	return &MyRequest[T, M]{
-		data: data,
+var (
+	ErrCollectionRequired = errors.New("collection can not be provided, try to set by .From() method")
+)
+
+func CollectionName(d any) string {
+	if c, ok := d.(interface {
+		Collection() string
+	}); ok {
+		return c.Collection()
 	}
-}
 
-func init() {
-	r := NewRequest(&MyStructure{})
-	_ = r
+	if s, ok := d.(string); ok {
+		return s
+	}
+
+	var t reflect.Type
+	for t = reflect.TypeOf(d); t.Kind() == reflect.Ptr || t.Kind() == reflect.Array || t.Kind() == reflect.Slice; {
+		t = t.Elem()
+	}
+
+	if t.Kind() == reflect.Struct {
+		return t.Name()
+	}
+
+	return ""
 }
