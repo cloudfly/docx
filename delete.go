@@ -2,7 +2,6 @@ package docx
 
 import (
 	"context"
-	"reflect"
 
 	"github.com/rs/zerolog/log"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -15,7 +14,7 @@ type DeleteRequest struct {
 func DeleteWhere(filter any) *DeleteRequest {
 	req := &DeleteRequest{
 		options: &RequestOption{
-			collection: CollectionName(reflect.New(reflect.TypeOf(filter)).Interface()),
+			collection: CollectionName(filter),
 			filter:     filter,
 		},
 	}

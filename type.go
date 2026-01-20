@@ -3,6 +3,7 @@ package docx
 import (
 	"errors"
 	"reflect"
+	"sync"
 
 	"github.com/cloudfly/protox/utils"
 )
@@ -24,40 +25,76 @@ type Model[T any] interface {
 	GetBase() *Base
 }
 
-type collectionRequest struct {
-	name string
-}
-
-func (r *collectionRequest) From(name string) {
-	r.name = name
-}
-
-func (r *collectionRequest) Collection() string {
-	return r.name
-}
-
 var (
 	ErrCollectionRequired = errors.New("collection can not be provided, try to set by .From() method")
 )
 
-func CollectionName(d any) string {
-	if c, ok := d.(interface {
-		Collection() string
-	}); ok {
-		return c.Collection()
+var (
+	collectionNameCache = sync.Map{}
+)
+
+type collectionProvider interface {
+	Collection() string
+}
+
+func CollectionName(d any) (name string) {
+	if d == nil {
+		return ""
 	}
 
-	if s, ok := d.(string); ok {
-		return s
+	if d, ok := d.(collectionProvider); ok {
+		return d.Collection()
 	}
 
-	var t reflect.Type
-	for t = reflect.TypeOf(d); t.Kind() == reflect.Ptr || t.Kind() == reflect.Array || t.Kind() == reflect.Slice; {
+	var (
+		t reflect.Type  = reflect.TypeOf(d)
+		v reflect.Value = reflect.ValueOf(d)
+	)
+
+	key := t.PkgPath() + ":" + t.String()
+	if name, ok := collectionNameCache.Load(key); ok {
+		return name.(string)
+	}
+
+	defer func() {
+		if name != "" {
+			collectionNameCache.Store(key, name)
+		}
+	}()
+
+	for t.Kind() == reflect.Array || t.Kind() == reflect.Slice {
 		t = t.Elem()
+		v = v.Elem()
+	}
+
+	for t.Kind() == reflect.Ptr {
+		if c, ok := v.Interface().(collectionProvider); ok {
+			name = c.Collection()
+			return
+		}
+		t = t.Elem()
+		v = v.Elem()
+	}
+
+	if c, ok := v.Interface().(collectionProvider); ok {
+		name = c.Collection()
+		return
+	}
+
+	x := reflect.New(t).Interface()
+	if c, ok := x.(collectionProvider); ok {
+		name = c.Collection()
+		return
+	}
+
+	if t.Kind() == reflect.String {
+		name = v.String()
+		return
 	}
 
 	if t.Kind() == reflect.Struct {
-		return t.Name()
+		name = t.Name()
+		return
 	}
 
 	return ""

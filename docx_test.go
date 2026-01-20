@@ -80,7 +80,7 @@ func TestCRUD(t *testing.T) {
 	t.Run("Delete", func(t *testing.T) {
 		filter := TestDataFilter{}
 		filter.Id = &createdData.Id
-		err := DeleteWhere(filter).Do(ctx)
+		err := DeleteWhere(&filter).Do(ctx)
 		assert.NoError(t, err)
 
 		var deleted TestData

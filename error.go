@@ -36,13 +36,3 @@ func Error(err error) error {
 	}
 	return err
 }
-
-// validate 可能返回的错误。（使用 errors.Is 判断）
-var (
-	errResourceEmpty     = errors.New("resource can not be empty")
-	errNeedAction        = errors.New("action required")
-	errNeedId            = errors.New("id required")
-	errNeedData          = errors.New("data required")
-	errNeedTTL           = errors.New("ttl required")
-	errNeedSliceChanDest = errors.New("the dest should be a channel of slice")
-)

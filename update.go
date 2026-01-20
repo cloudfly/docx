@@ -3,7 +3,6 @@ package docx
 import (
 	"context"
 	"fmt"
-	"reflect"
 
 	"github.com/rs/zerolog/log"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -19,7 +18,7 @@ func Update(data any, options ...Option) *UpdateRequest {
 	req := &UpdateRequest{
 		data: data,
 		options: &RequestOption{
-			collection: CollectionName(reflect.New(reflect.TypeOf(data)).Interface()),
+			collection: CollectionName(data),
 		},
 	}
 	for _, opt := range options {
