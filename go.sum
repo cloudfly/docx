@@ -2,6 +2,8 @@ github.com/cloudfly/flagx v0.2.10 h1:bm9WFU57RP6byRd00VxtAtFXse/YnjPNeq6JmvRP48I
 github.com/cloudfly/flagx v0.2.10/go.mod h1:sGCv0WfgdzKd29sRyWGMDbGa8yi7KHPkQJVxY2bgbzI=
 github.com/cloudfly/protox v0.0.14 h1:dyKcLT2+kGdMBL5vaYHVUSuWKE0olz7AsAVmMl468J4=
 github.com/cloudfly/protox v0.0.14/go.mod h1:/Jribdf0SnHtSdnpdsi4xtzIugbmrfrFfeT1RNqDaT8=
+github.com/cloudfly/protox v0.0.15 h1:waI8sH9QiryODUVnkV+VFmHCFTDvLMN7qji/lzlyINQ=
+github.com/cloudfly/protox v0.0.15/go.mod h1:/Jribdf0SnHtSdnpdsi4xtzIugbmrfrFfeT1RNqDaT8=
 github.com/coreos/go-systemd/v22 v22.5.0/go.mod h1:Y58oyj3AT4RCenI/lSvhwexgC+NSVTIJ3seZv2GcEnc=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=

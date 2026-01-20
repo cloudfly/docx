@@ -11,26 +11,26 @@ type DeleteRequest struct {
 	options *RequestOption
 }
 
-func DeleteWhere(filter any) *DeleteRequest {
+func DeleteWhere(ctx context.Context, filter any) error {
 	req := &DeleteRequest{
 		options: &RequestOption{
 			collection: CollectionName(filter),
 			filter:     filter,
 		},
 	}
-	return req
+	return req.do(ctx)
 }
 
-func DeleteById(id string) *DeleteRequest {
+func DeleteById(ctx context.Context, id string) error {
 	req := &DeleteRequest{
 		options: &RequestOption{
 			filter: bson.M{"_id": id},
 		},
 	}
-	return req
+	return req.do(ctx)
 }
 
-func (r *DeleteRequest) Do(ctx context.Context) error {
+func (r *DeleteRequest) do(ctx context.Context) error {
 	log.Ctx(ctx).Debug().Interface("filter", r.options.filter).Str("collection", r.options.collection).Msg("Deleting resource by filter...")
 	_, err := db.Collection(r.options.collection).DeleteOne(ctx, r.options.filter)
 	if err != nil {

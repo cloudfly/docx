@@ -14,7 +14,7 @@ type SelectRequest struct {
 }
 
 // SelectInto create a select request, which is used to select data from mongodb server, and decode into the dst.
-func SelectInto[T any](dst []*T, opts ...Option) *SelectRequest {
+func SelectInto[T any](ctx context.Context, dst *[]*T, opts ...Option) error {
 	req := &SelectRequest{
 		options: &RequestOption{
 			dst:        dst,
@@ -24,10 +24,11 @@ func SelectInto[T any](dst []*T, opts ...Option) *SelectRequest {
 	for _, opt := range opts {
 		opt(req.options)
 	}
-	return req
+
+	return req.do(ctx)
 }
 
-func (r *SelectRequest) Do(ctx context.Context) error {
+func (r *SelectRequest) do(ctx context.Context) error {
 	filter := reviseFilter(r.options.filter)
 	sort := reviseFilter(parseSort(r.options.orderBy))
 	skip := (r.options.page - 1) * r.options.pageSize
@@ -61,7 +62,7 @@ type GetRequest struct {
 	options *RequestOption
 }
 
-func Get[T any](dst *T, opts ...Option) *GetRequest {
+func Get[T any](ctx context.Context, dst *T, opts ...Option) error {
 	req := &GetRequest{
 		options: &RequestOption{
 			dst:        dst,
@@ -71,10 +72,10 @@ func Get[T any](dst *T, opts ...Option) *GetRequest {
 	for _, opt := range opts {
 		opt(req.options)
 	}
-	return req
+	return req.do(ctx)
 }
 
-func (r *GetRequest) Do(ctx context.Context) error {
+func (r *GetRequest) do(ctx context.Context) error {
 	// Find the data.
 	log.Ctx(ctx).Debug().Str("collection", r.options.collection).Msg("Finding one resource by ID...")
 	findOneOption := options.FindOne().SetProjection(projection(r.options.fields))

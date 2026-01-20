@@ -22,7 +22,7 @@ type Index = utils.Index
 
 type Model[T any] interface {
 	*T
-	GetBase() *Base
+	GetBase() *utils.Base
 }
 
 var (
@@ -98,4 +98,8 @@ func CollectionName(d any) (name string) {
 	}
 
 	return ""
+}
+
+func ptr[T any](v T) *T {
+	return &v
 }

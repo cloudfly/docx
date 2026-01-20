@@ -4,7 +4,7 @@ go 1.22.2
 
 require (
 	github.com/cloudfly/flagx v0.2.10
-	github.com/cloudfly/protox v0.0.14
+	github.com/cloudfly/protox v0.0.15
 	github.com/rs/zerolog v1.34.0
 	github.com/stretchr/testify v1.10.0
 	go.mongodb.org/mongo-driver/v2 v2.0.0-beta2

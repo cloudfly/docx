@@ -46,7 +46,7 @@ func TestCRUD(t *testing.T) {
 			Name: "test-user",
 			Age:  18,
 		}
-		inserted, err := Insert(&data).Do(ctx)
+		inserted, err := Insert(ctx, &data)
 		assert.NoError(t, err)
 		assert.NotNil(t, inserted)
 		assert.NotEmpty(t, inserted.Id)
@@ -56,35 +56,39 @@ func TestCRUD(t *testing.T) {
 
 	require.NotNil(t, createdData)
 
+	var version int64
 	t.Run("Read", func(t *testing.T) {
 		var found TestData
-		err := Get(&found, ById(createdData.Id)).Do(ctx)
+		err := Get(ctx, &found, ById(*createdData.Id))
 		assert.NoError(t, err)
 		assert.Equal(t, createdData.Id, found.Id)
 		assert.Equal(t, "test-user", found.Name)
 		assert.Equal(t, 18, found.Age)
+		version = *found.Version
 	})
 
 	t.Run("Update", func(t *testing.T) {
-		updateData := *createdData
-		updateData.Age = 25
-		err := Update(updateData, ById(createdData.Id)).Do(ctx)
+		updateData := &TestData{
+			Age: 25,
+		}
+		err := Update(ctx, updateData, ById(*createdData.Id))
 		assert.NoError(t, err)
 
 		var updated TestData
-		err = Get(&updated, ById(createdData.Id)).Do(ctx)
+		err = Get(ctx, &updated, ById(*createdData.Id))
 		assert.NoError(t, err)
 		assert.Equal(t, 25, updated.Age)
+		assert.Equal(t, version+1, *updated.Version)
 	})
 
 	t.Run("Delete", func(t *testing.T) {
 		filter := TestDataFilter{}
-		filter.Id = &createdData.Id
-		err := DeleteWhere(&filter).Do(ctx)
+		filter.Id = createdData.Id
+		err := DeleteWhere(ctx, &filter)
 		assert.NoError(t, err)
 
 		var deleted TestData
-		err = Get(&deleted, ById(createdData.Id)).Do(ctx)
+		err = Get(ctx, &deleted, ById(*createdData.Id))
 		assert.Error(t, err) // Should be an error, e.g., mongo.ErrNoDocuments
 	})
 }
