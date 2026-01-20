@@ -1,7 +1,5 @@
 package docx
 
-import "go.mongodb.org/mongo-driver/v2/bson"
-
 type SelectOption interface {
 	SetOrderBy([]string)
 }
@@ -54,14 +52,8 @@ func Fields(fields ...string) Option {
 	}
 }
 
-func ById(id string) Option {
+func Collection(provider any) Option {
 	return func(r *RequestOption) {
-		r.filter = bson.M{"_id": id}
-	}
-}
-
-func Collection(name string) Option {
-	return func(r *RequestOption) {
-		r.collection = name
+		r.collection = CollectionName(provider)
 	}
 }

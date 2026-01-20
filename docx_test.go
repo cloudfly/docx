@@ -59,7 +59,7 @@ func TestCRUD(t *testing.T) {
 	var version int64
 	t.Run("Read", func(t *testing.T) {
 		var found TestData
-		err := Get(ctx, &found, ById(*createdData.Id))
+		err := GetById(ctx, *createdData.Id, &found)
 		assert.NoError(t, err)
 		assert.Equal(t, createdData.Id, found.Id)
 		assert.Equal(t, "test-user", found.Name)
@@ -71,11 +71,11 @@ func TestCRUD(t *testing.T) {
 		updateData := &TestData{
 			Age: 25,
 		}
-		err := Update(ctx, updateData, ById(*createdData.Id))
+		err := UpdateById(ctx, *createdData.Id, updateData)
 		assert.NoError(t, err)
 
 		var updated TestData
-		err = Get(ctx, &updated, ById(*createdData.Id))
+		err = GetById(ctx, *createdData.Id, &updated)
 		assert.NoError(t, err)
 		assert.Equal(t, 25, updated.Age)
 		assert.Equal(t, version+1, *updated.Version)
@@ -88,7 +88,7 @@ func TestCRUD(t *testing.T) {
 		assert.NoError(t, err)
 
 		var deleted TestData
-		err = Get(ctx, &deleted, ById(*createdData.Id))
+		err = GetById(ctx, *createdData.Id, &deleted)
 		assert.Error(t, err) // Should be an error, e.g., mongo.ErrNoDocuments
 	})
 }

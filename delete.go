@@ -11,21 +11,27 @@ type DeleteRequest struct {
 	options *RequestOption
 }
 
-func DeleteWhere(ctx context.Context, filter any) error {
+func DeleteWhere(ctx context.Context, filter any, options ...Option) error {
 	req := &DeleteRequest{
 		options: &RequestOption{
 			collection: CollectionName(filter),
 			filter:     filter,
 		},
 	}
+	for _, opt := range options {
+		opt(req.options)
+	}
 	return req.do(ctx)
 }
 
-func DeleteById(ctx context.Context, id string) error {
+func DeleteById(ctx context.Context, id string, options ...Option) error {
 	req := &DeleteRequest{
 		options: &RequestOption{
 			filter: bson.M{"_id": id},
 		},
+	}
+	for _, opt := range options {
+		opt(req.options)
 	}
 	return req.do(ctx)
 }

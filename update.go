@@ -15,17 +15,32 @@ type UpdateRequest[T any, M Model[T]] struct {
 	options *RequestOption
 }
 
-func Update[T any, M Model[T]](ctx context.Context, data M, options ...Option) error {
+func UpdateWhere[T any, M Model[T]](ctx context.Context, filter any, patch M, options ...Option) error {
 	req := &UpdateRequest[T, M]{
-		data: data,
+		data: patch,
 		options: &RequestOption{
-			collection: CollectionName(data),
+			filter:     filter,
+			collection: CollectionName(patch),
 		},
 	}
 	for _, opt := range options {
 		opt(req.options)
 	}
 
+	return req.do(ctx)
+}
+
+func UpdateById[T any, M Model[T]](ctx context.Context, id string, patch M, options ...Option) error {
+	req := &UpdateRequest[T, M]{
+		data: patch,
+		options: &RequestOption{
+			filter:     bson.M{"_id": id},
+			collection: CollectionName(patch),
+		},
+	}
+	for _, opt := range options {
+		opt(req.options)
+	}
 	return req.do(ctx)
 }
 

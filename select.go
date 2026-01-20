@@ -6,6 +6,7 @@ import (
 	"reflect"
 
 	"github.com/rs/zerolog/log"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
@@ -13,11 +14,12 @@ type SelectRequest struct {
 	options *RequestOption
 }
 
-// SelectInto create a select request, which is used to select data from mongodb server, and decode into the dst.
-func SelectInto[T any](ctx context.Context, dst *[]*T, opts ...Option) error {
+// SelectWhere create a select request, which is used to select data from mongodb server, and decode into the dst.
+func SelectWhere[T any](ctx context.Context, filter any, dst *[]*T, opts ...Option) error {
 	req := &SelectRequest{
 		options: &RequestOption{
 			dst:        dst,
+			filter:     filter,
 			collection: CollectionName(reflect.New(reflect.TypeOf(dst).Elem().Elem())),
 		},
 	}
@@ -67,6 +69,20 @@ func Get[T any](ctx context.Context, dst *T, opts ...Option) error {
 		options: &RequestOption{
 			dst:        dst,
 			collection: CollectionName(dst),
+		},
+	}
+	for _, opt := range opts {
+		opt(req.options)
+	}
+	return req.do(ctx)
+}
+
+func GetById[T any](ctx context.Context, id string, dst *T, opts ...Option) error {
+	req := &GetRequest{
+		options: &RequestOption{
+			dst:        dst,
+			collection: CollectionName(dst),
+			filter:     bson.M{"_id": id},
 		},
 	}
 	for _, opt := range opts {
