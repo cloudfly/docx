@@ -3,27 +3,13 @@ package docx
 import (
 	"errors"
 	"reflect"
+	"strings"
 	"sync"
 
 	"github.com/cloudfly/protox/utils"
 )
 
-const (
-	IdKey         = "_id"
-	LockExpireKey = "lockExpireAt"
-	LockSecretKey = "lockSecret"
-	VersionKey    = "version"
-	CreateAtKey   = "createAt"
-	UpdateAtKey   = "updateAt"
-)
-
-type Base = utils.Base
 type Index = utils.Index
-
-type Model[T any] interface {
-	*T
-	GetBase() *utils.Base
-}
 
 var (
 	ErrCollectionRequired = errors.New("collection can not be provided, try to set by .From() method")
@@ -102,4 +88,16 @@ func CollectionName(d any) (name string) {
 
 func ptr[T any](v T) *T {
 	return &v
+}
+
+func IsDuplicateKey(err error) bool {
+	return strings.Contains(err.Error(), "40401: not found")
+}
+
+func IsNotFound(err error) bool {
+	return strings.Contains(err.Error(), "40001: duplicate key")
+}
+
+func IsLocked(err error) bool {
+	return strings.Contains(err.Error(), "NotFound")
 }

@@ -38,7 +38,11 @@ func DeleteById(ctx context.Context, id string, options ...Option) error {
 
 func (r *DeleteRequest) do(ctx context.Context) error {
 	log.Ctx(ctx).Debug().Interface("filter", r.options.filter).Str("collection", r.options.collection).Msg("Deleting resource by filter...")
-	_, err := db.Collection(r.options.collection).DeleteOne(ctx, r.options.filter)
+	filter, err := buildFilter(r.options.filter)
+	if err != nil {
+		return err
+	}
+	_, err = db.Collection(r.options.collection).DeleteOne(ctx, filter)
 	if err != nil {
 		return err
 	}

@@ -8,14 +8,24 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-type InsertRequest[T any, M Model[T]] struct {
-	data    M
+type insertData[T any] struct {
+	Data     T         `bson:",inline"`
+	CreateAt time.Time `bson:"createAt"`
+	UpdateAt time.Time `bson:"updateAt"`
+	Version  int64     `bson:"version"`
+	Id       string    `bson:"_id"`
+}
+
+type InsertRequest[T any] struct {
+	data    insertData[T]
 	options *RequestOption
 }
 
-func Insert[T any, M Model[T]](ctx context.Context, data M, options ...Option) (*T, error) {
-	req := &InsertRequest[T, M]{
-		data: data,
+func Insert[T any](ctx context.Context, data T, options ...Option) (*T, error) {
+	req := &InsertRequest[T]{
+		data: insertData[T]{
+			Data: data,
+		},
 		options: &RequestOption{
 			collection: CollectionName(data),
 		},
@@ -26,23 +36,22 @@ func Insert[T any, M Model[T]](ctx context.Context, data M, options ...Option) (
 	return req.do(ctx)
 }
 
-func (r *InsertRequest[T, M]) do(ctx context.Context) (*T, error) {
+func (r *InsertRequest[T]) do(ctx context.Context) (*T, error) {
 	// Init the meta data and ID for resource data.
 	version, err := getNewVersion(ctx, r.options.collection, 1)
 	if err != nil {
-		return nil, fmt.Errorf("get version error: %w", Error(err))
+		return nil, fmt.Errorf("get version error: %w", err)
 	}
 
-	base := r.data.GetBase()
-	base.Version = ptr(version)
-	base.CreateAt = ptr(time.Now().UnixMilli())
-	base.UpdateAt = ptr(time.Now().UnixMilli())
-	base.Id = ptr(bson.NewObjectID().Hex())
+	r.data.Version = version
+	r.data.CreateAt = time.Now()
+	r.data.UpdateAt = time.Now()
+	r.data.Id = bson.NewObjectID().Hex()
 
 	coll := db.Collection(r.options.collection)
 	result, err := coll.InsertOne(ctx, r.data)
 	if err != nil {
-		return nil, fmt.Errorf("insert error: %w", Error(err))
+		return nil, fmt.Errorf("insert error: %w", err)
 	}
 
 	var data T
@@ -53,42 +62,47 @@ func (r *InsertRequest[T, M]) do(ctx context.Context) (*T, error) {
 	return &data, nil
 }
 
-type InsertManyRequest[T any, M Model[T]] struct {
+type InsertManyRequest[T any] struct {
 	options *RequestOption
-	data    []M
+	data    []insertData[T]
 }
 
-func InsertMany[T any, M Model[T]](ctx context.Context, data ...M) error {
-	req := &InsertManyRequest[T, M]{
-		data: data,
+func InsertMany[T any](ctx context.Context, data ...T) error {
+	req := &InsertManyRequest[T]{
+		data: make([]insertData[T], 0, len(data)),
 		options: &RequestOption{
 			collection: CollectionName(data[0]),
 		},
 	}
+	// Init the meta data and ID for resource data.
+	for _, item := range data {
+		req.data = append(req.data, insertData[T]{
+			Data: item,
+		})
+	}
 	return req.do(ctx)
 }
 
-func (r *InsertManyRequest[T, M]) do(ctx context.Context) error {
+func (r *InsertManyRequest[T]) do(ctx context.Context) error {
 	if len(r.data) == 0 {
 		return nil
 	}
 	// Init the meta data and ID for resource data.
 	version, err := getNewVersion(ctx, r.options.collection, int64(len(r.data)))
 	if err != nil {
-		return fmt.Errorf("get version error: %w", Error(err))
+		return fmt.Errorf("get version error: %w", err)
 	}
 
-	timestamp := time.Now().UnixMilli()
 	for i := range r.data {
-		base := r.data[i].GetBase()
-		base.Version = ptr(version - int64(i))
-		base.CreateAt = ptr(timestamp)
-		base.UpdateAt = ptr(timestamp)
+		r.data[i].Version = version - int64(i)
+		r.data[i].CreateAt = time.Now()
+		r.data[i].UpdateAt = time.Now()
 	}
+
 	coll := db.Collection(r.options.collection)
 	_, err = coll.InsertMany(ctx, r.data)
 	if err != nil {
-		return fmt.Errorf("insert error: %w", Error(err))
+		return fmt.Errorf("insert error: %w", err)
 	}
 	return nil
 }

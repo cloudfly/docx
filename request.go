@@ -2,7 +2,6 @@ package docx
 
 import (
 	"strings"
-	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -102,171 +101,6 @@ func (r *Request) lock(ctx context.Context, deadline time.Time) error {
 }
 */
 
-// reviseUpdateData 修订更新用数据。参数如下：
-//   - `version`：元信息 `version` 应更新为的值。
-//   - `createAt`：元信息 `createAt` 应更新为的值。
-func reviseUpdateData(data bson.M, version int64, createAt int64) bson.M {
-	dollar := map[string]interface{}{}
-	for key := range data {
-		// $ 开头的为 mongo 运算符，事先过滤掉。
-		if strings.HasPrefix(key, "$") {
-			dollar[key] = data[key]
-			delete(data, key)
-		} else if key == "meta" || key == "id" {
-			// id 和 meta 是内置 key, 不允许被更新，直接忽略。
-			delete(data, key)
-		}
-	}
-	data = reviseData(data).(bson.M)
-
-	// 设置元信息。
-	if version > 0 {
-		data[VersionKey] = version
-	}
-	if createAt > 0 {
-		data[CreateAtKey] = createAt
-	}
-	data[UpdateAtKey] = time.Now().Unix()
-
-	update := bson.M{
-		"$set": data,
-	}
-
-	// 把 $ 开头的运算符加回去。
-	for key, value := range dollar {
-		update[key] = reviseData(value)
-	}
-	return update
-}
-
-// 修订 Filter，其中返回值的类型和参数 `filter` 的类型一致。目的是将非关键字的 key （见函数
-// `isKeyword`）加上 `resource.DataKey` 标识符。
-//
-// 示例（使用 JSON 的语法格式，实际上，令本函数支持 `filter` 类型为 `T`，那么 `T` 为类型
-// `bson.M`、`bson.D`、`map[string]T`、`[]T` 之一）：
-//
-//	[{ "_id": "1", "name": "a", "meta.tags": "a.b.c" }]
-//
-// 假设 `resource.DataKey == "data"`，那么有：
-//
-//	[{ "_id": "1", "data.name": "a", "meta.tags": "a.b.c" }]
-func reviseFilter(filter interface{}) interface{} {
-	switch data := filter.(type) {
-	case bson.M:
-		next := bson.M{}
-		for key, value := range data {
-			if !isKeyword(key) {
-				next[key] = reviseFilter(value)
-			} else {
-				next[key] = reviseFilter(value)
-			}
-		}
-		return next
-	case map[string]interface{}:
-		next := map[string]interface{}{}
-		for key, value := range data {
-			if !isKeyword(key) {
-				next[key] = reviseFilter(value)
-			} else {
-				next[key] = reviseFilter(value)
-			}
-		}
-		return next
-	case []interface{}:
-		next := []interface{}{}
-		for _, value := range data {
-			next = append(next, reviseFilter(value))
-		}
-		return next
-	case []map[string]interface{}:
-		next := []map[string]interface{}{}
-		for _, value := range data {
-			next = append(next, reviseFilter(value).(map[string]interface{}))
-		}
-		return next
-	case []bson.M:
-		next := []bson.M{}
-		for _, value := range data {
-			next = append(next, reviseFilter(value).(bson.M))
-		}
-		return next
-	case bson.D:
-		next := bson.D{}
-		for _, item := range data {
-			item := item
-			if isKeyword(item.Key) {
-				next = append(next, item)
-			} else {
-				next = append(next, bson.E{Key: item.Key, Value: item.Value})
-			}
-		}
-		return next
-	}
-	return filter
-}
-
-// reviseData 修订数据。
-func reviseData(data interface{}) interface{} {
-	switch data := data.(type) {
-	case bson.M:
-		next := bson.M{}
-		for key, value := range data {
-			if !isKeyword(key) {
-				next[key] = value
-			} else if strings.HasPrefix(key, "$") {
-				next[key] = reviseData(value)
-			} else {
-				next[key] = value
-			}
-		}
-		return next
-	case map[string]interface{}:
-		next := map[string]interface{}{}
-		for key, value := range data {
-			if !isKeyword(key) {
-				next[key] = value
-			} else if strings.HasPrefix(key, "$") {
-				next[key] = reviseData(value)
-			} else {
-				next[key] = value
-			}
-		}
-		return next
-	case []interface{}:
-		next := []interface{}{}
-		for _, value := range data {
-			next = append(next, reviseData(value))
-		}
-		return next
-	case []map[string]interface{}:
-		next := []map[string]interface{}{}
-		for _, value := range data {
-			next = append(next, reviseData(value).(map[string]interface{}))
-		}
-		return next
-	case []bson.M:
-		next := []bson.M{}
-		for _, value := range data {
-			next = append(next, reviseData(value).(bson.M))
-		}
-		return next
-	case bson.D:
-		next := bson.D{}
-		for _, item := range data {
-			item := item
-			if !isKeyword(item.Key) {
-				next = append(next, bson.E{Key: item.Key, Value: item.Value})
-			} else if strings.HasPrefix(item.Key, "$") {
-				next = append(next, bson.E{Key: item.Key, Value: reviseData(item.Value)})
-			} else {
-				next = append(next, item)
-			}
-		}
-		return next
-	}
-	return data
-}
-
 // isKeyword 判断特殊含义的 key：
 //   - 以美元符号 `$` 开头。
 //   - `_id`：这标识了 MongoDB 文档的唯一标识符。
@@ -275,43 +109,15 @@ func isKeyword(key string) bool {
 	return strings.HasPrefix(key, "$") || key == "_id" || strings.HasPrefix(key, "meta.")
 }
 
-func isBuiltinIndex(name string) bool {
-	if name == idIndexName {
-		return true
-	}
-	for _, index := range builtinIndexes {
-		if name == index.Name {
-			return true
-		}
-	}
-	return false
-}
-
-func projection(fields []string) bson.M {
-	if len(fields) == 0 {
-		return nil
-	}
-	m := make(bson.M)
-	for _, f := range fields {
-		m["data."+f] = 1
-	}
-	m["_id"] = 1
-	m["meta"] = 1
-	return m
-}
-
-// parseSort returns the sort from ctx.
-func parseSort(data []string) bson.D {
+// buildSort returns the sort from ctx.
+func buildSort(data []string) bson.D {
 	sort := bson.D{}
-	for _, x := range data {
-		item := string(x)
+	for _, item := range data {
 		if item == "" {
 			continue
 		}
-		if strings.HasSuffix(item, ":-1") {
-			sort = append(sort, bson.E{Key: item[:len(item)-3], Value: -1})
-		} else if strings.HasSuffix(item, ":1") {
-			sort = append(sort, bson.E{Key: item[:len(item)-2], Value: 1})
+		if strings.HasPrefix(item, "-") {
+			sort = append(sort, bson.E{Key: item[1:], Value: -1})
 		} else {
 			sort = append(sort, bson.E{Key: item, Value: 1})
 		}

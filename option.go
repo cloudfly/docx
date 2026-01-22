@@ -1,13 +1,5 @@
 package docx
 
-type SelectOption interface {
-	SetOrderBy([]string)
-}
-
-type InsertOption interface {
-	SetOrderBy([]string)
-}
-
 type RequestOption struct {
 	collection string
 	dst        any
@@ -15,6 +7,7 @@ type RequestOption struct {
 	page       int64
 	pageSize   int64
 	orderBy    []string
+	groupBy    string
 	fields     []string
 	upsert     bool
 }
@@ -43,6 +36,12 @@ func Page[T ~int](page, pageSize T) Option {
 func OrderBy(orderBy []string) func(r *RequestOption) {
 	return func(r *RequestOption) {
 		r.orderBy = orderBy
+	}
+}
+
+func GroupBy(groupBy string) func(r *RequestOption) {
+	return func(r *RequestOption) {
+		r.groupBy = groupBy
 	}
 }
 

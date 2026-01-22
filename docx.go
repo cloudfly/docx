@@ -76,7 +76,7 @@ var (
 	builtinIndexes = []Index{
 		{
 			Name:   createAtIndexName,
-			Fields: []string{CreateAtKey},
+			Fields: []string{CreateTimeField},
 			Unique: false,
 		},
 	}
@@ -94,7 +94,7 @@ func getNewVersion(ctx context.Context, name string, n int64) (int64, error) {
 		return 1, nil
 	}
 	if err != nil {
-		return 0, fmt.Errorf("update version error: %w", Error(err))
+		return 0, fmt.Errorf("update version error: %w", err)
 	}
 
 	// Decode and return.
@@ -102,7 +102,7 @@ func getNewVersion(ctx context.Context, name string, n int64) (int64, error) {
 		Version int64 `bson:"version"`
 	}
 	if err := result.Decode(&data); err != nil {
-		return 0, fmt.Errorf("decode version error: %w", Error(err))
+		return 0, fmt.Errorf("decode version error: %w", err)
 	}
 	return data.Version, nil
 }
