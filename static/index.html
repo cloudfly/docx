@@ -234,7 +234,51 @@
                         </div>
                     </div>
 
-                    <!-- InsertOne -->
+                    <!-- InsertMany -->
+                        <div id="insertMany" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
+                            <div>
+                                <div class="flex items-center gap-3 mb-6">
+                                    <span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold font-mono">POST</span>
+                                    <h2 class="text-3xl font-bold text-gray-900">Insert Many</h2>
+                                </div>
+                                <p class="text-gray-600 mb-8">Inserts multiple documents into a collection using JSON Lines format.</p>
+
+                                <div class="space-y-6">
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Documents <span class="text-gray-400 font-normal">(JSON Lines)</span></label>
+                                        <textarea x-model="operations.insertMany.documents" rows="6" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-mono text-sm" placeholder='{"name": "User 1"}&#10;{"name": "User 2"}'></textarea>
+                                    </div>
+                                    
+                                    <div class="pt-4">
+                                        <button 
+                                            @click="executeOperation('insertMany')"
+                                            :disabled="!collectionName || loading.insertMany"
+                                            class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                                        >
+                                            <span x-text="loading.insertMany ? 'Inserting...' : 'Insert Documents'"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="xl:sticky xl:top-6 self-start">
+                                <div class="bg-gray-900 rounded-xl shadow-xl overflow-hidden ring-1 ring-white/10">
+                                    <div class="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                                        <div class="flex space-x-2">
+                                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                        </div>
+                                        <span class="text-xs text-gray-400 font-mono">Response</span>
+                                    </div>
+                                    <div class="p-4 overflow-x-auto max-h-[600px]">
+                                        <pre class="text-sm font-mono text-gray-300"><code x-text="formatResponse('insertMany')"></code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- InsertOne -->
                     <div id="insertOne" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
                         <div>
                             <div class="flex items-center gap-3 mb-6">
@@ -278,7 +322,55 @@
                         </div>
                     </div>
 
-                    <!-- UpdateOne -->
+                    <!-- UpdateMany -->
+                        <div id="updateMany" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
+                            <div>
+                                <div class="flex items-center gap-3 mb-6">
+                                    <span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold font-mono">PATCH</span>
+                                    <h2 class="text-3xl font-bold text-gray-900">Update Many</h2>
+                                </div>
+                                <p class="text-gray-600 mb-8">Update multiple documents in the collection.</p>
+
+                                <div class="space-y-6">
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Filter <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                        <textarea x-model="operations.updateMany.filter" rows="3" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none font-mono text-sm" placeholder='{"status": "active"}'></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Patch <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                        <textarea x-model="operations.updateMany.patch" rows="3" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none font-mono text-sm" placeholder='{"$set": {"status": "inactive"}}'></textarea>
+                                    </div>
+                                    
+                                    <div class="pt-4">
+                                        <button 
+                                            @click="executeOperation('updateMany')"
+                                            :disabled="!collectionName || loading.updateMany"
+                                            class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                                        >
+                                            <span x-text="loading.updateMany ? 'Updating...' : 'Update Documents'"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="xl:sticky xl:top-6 self-start">
+                                <div class="bg-gray-900 rounded-xl shadow-xl overflow-hidden ring-1 ring-white/10">
+                                    <div class="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                                        <div class="flex space-x-2">
+                                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                        </div>
+                                        <span class="text-xs text-gray-400 font-mono">Response</span>
+                                    </div>
+                                    <div class="p-4 overflow-x-auto max-h-[600px]">
+                                        <pre class="text-sm font-mono text-gray-300"><code x-text="formatResponse('updateMany')"></code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- UpdateOne -->
                     <div id="updateOne" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
                         <div>
                             <div class="flex items-center gap-3 mb-6">
@@ -330,7 +422,51 @@
                         </div>
                     </div>
 
-                    <!-- DeleteOne -->
+                    <!-- DeleteMany -->
+                        <div id="deleteMany" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
+                            <div>
+                                <div class="flex items-center gap-3 mb-6">
+                                    <span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold font-mono">DEL</span>
+                                    <h2 class="text-3xl font-bold text-gray-900">Delete Many</h2>
+                                </div>
+                                <p class="text-gray-600 mb-8">Removes multiple documents from a collection.</p>
+
+                                <div class="space-y-6">
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Filter <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                        <textarea x-model="operations.deleteMany.filter" rows="3" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-red-500 outline-none font-mono text-sm" placeholder='{"status": "archived"}'></textarea>
+                                    </div>
+                                    
+                                    <div class="pt-4">
+                                        <button 
+                                            @click="executeOperation('deleteMany')"
+                                            :disabled="!collectionName || loading.deleteMany"
+                                            class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                                        >
+                                            <span x-text="loading.deleteMany ? 'Deleting...' : 'Delete Documents'"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="xl:sticky xl:top-6 self-start">
+                                <div class="bg-gray-900 rounded-xl shadow-xl overflow-hidden ring-1 ring-white/10">
+                                    <div class="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                                        <div class="flex space-x-2">
+                                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                        </div>
+                                        <span class="text-xs text-gray-400 font-mono">Response</span>
+                                    </div>
+                                    <div class="p-4 overflow-x-auto max-h-[600px]">
+                                        <pre class="text-sm font-mono text-gray-300"><code x-text="formatResponse('deleteMany')"></code></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DeleteOne -->
                     <div id="deleteOne" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
                         <div>
                             <div class="flex items-center gap-3 mb-6">
@@ -432,8 +568,11 @@
                 menuItems: [
                     { id: 'find', label: 'Find Documents', method: 'GET', badgeClass: 'bg-green-100 text-green-700' },
                     { id: 'findOne', label: 'Find One', method: 'GET', badgeClass: 'bg-green-100 text-green-700' },
+                    { id: 'insertMany', label: 'Insert Many', method: 'POST', badgeClass: 'bg-blue-100 text-blue-700' },
                     { id: 'insertOne', label: 'Insert Document', method: 'POST', badgeClass: 'bg-blue-100 text-blue-700' },
+                    { id: 'updateMany', label: 'Update Many', method: 'PATCH', badgeClass: 'bg-orange-100 text-orange-700' },
                     { id: 'updateOne', label: 'Update Document', method: 'PATCH', badgeClass: 'bg-orange-100 text-orange-700' },
+                    { id: 'deleteMany', label: 'Delete Many', method: 'DEL', badgeClass: 'bg-red-100 text-red-700' },
                     { id: 'deleteOne', label: 'Delete Document', method: 'DEL', badgeClass: 'bg-red-100 text-red-700' },
                     { id: 'aggregate', label: 'Aggregation', method: 'AGG', badgeClass: 'bg-purple-100 text-purple-700' },
                 ],
@@ -441,20 +580,23 @@
                 operations: {
                     find: { filter: '', projection: '', sort: '', limit: '', skip: '' },
                     findOne: { filter: '', projection: '' },
+                    insertMany: { documents: '' },
                     insert: { document: '' },
+                    updateMany: { filter: '', patch: '' },
                     updateOne: { filter: '', data: '', upsert: false },
+                    deleteMany: { filter: '' },
                     deleteOne: { filter: '' },
                     aggregate: { pipeline: '' }
                 },
 
                 loading: {
-                    find: false, findOne: false, insertOne: false,
-                    updateOne: false, deleteOne: false, aggregate: false
+                    find: false, findOne: false, insertMany: false, insertOne: false,
+                    updateMany: false, updateOne: false, deleteMany: false, deleteOne: false, aggregate: false
                 },
 
                 responses: {
-                    find: null, findOne: null, insertOne: null,
-                    updateOne: null, deleteOne: null, aggregate: null
+                    find: null, findOne: null, insertMany: null, insertOne: null,
+                    updateMany: null, updateOne: null, deleteMany: null, deleteOne: null, aggregate: null
                 },
 
                 init() {
@@ -513,6 +655,7 @@
                     try {
                         let url = `/docs/${this.collectionName}/${operation}`;
                         let body = null;
+                        let isRawBody = false;
                         
                         // Body construction logic (same as before)
                         switch(operation) {
@@ -531,9 +674,20 @@
                                     projection: this.parseJSON(this.operations.findOne.projection) || {}
                                 };
                                 break;
+                            case 'insertMany':
+                                body = this.operations.insertMany.documents;
+                                if (!body || !body.trim()) throw new Error('Documents are required');
+                                isRawBody = true;
+                                break;
                             case 'insertOne':
                                 body = this.parseJSON(this.operations.insert.document);
                                 if (!body) throw new Error('Invalid document format');
+                                break;
+                            case 'updateMany':
+                                body = {
+                                    filter: this.parseJSON(this.operations.updateMany.filter) || {},
+                                    patch: this.parseJSON(this.operations.updateMany.patch) || {}
+                                };
                                 break;
                             case 'updateOne':
                                 body = {
@@ -541,6 +695,12 @@
                                     data: this.parseJSON(this.operations.updateOne.data) || {},
                                     upsert: this.operations.updateOne.upsert
                                 };
+                                break;
+                            case 'deleteMany':
+                                body = {
+                                    filter: this.parseJSON(this.operations.deleteMany.filter)
+                                };
+                                if (!body.filter) throw new Error('Filter is required');
                                 break;
                             case 'deleteOne':
                                 body = {
@@ -557,7 +717,7 @@
                         const response = await fetch(url, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: body ? JSON.stringify(body) : undefined
+                            body: isRawBody ? body : (body ? JSON.stringify(body) : undefined)
                         });
 
                         const result = await response.json();

@@ -5,25 +5,27 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type FindRequest struct {
-	Filter     any            `json:"filter,omitempty"`
-	Projection map[string]any `json:"projection,omitempty"`
-	Sort       map[string]any `json:"sort,omitempty"`
-	Limit      int64          `json:"limit,omitempty"`
-	Skip       int64          `json:"skip,omitempty"`
+	Filter     any    `json:"filter,omitempty"`
+	Projection bson.M `json:"projection,omitempty"`
+	Sort       bson.D `json:"sort,omitempty"`
+	Limit      int64  `json:"limit,omitempty"`
+	Skip       int64  `json:"skip,omitempty"`
 }
 
 type FindOneRequest struct {
-	Filter     any            `json:"filter,omitempty"`
-	Projection map[string]any `json:"projection,omitempty"`
+	Filter     any    `json:"filter,omitempty"`
+	Projection bson.M `json:"projection,omitempty"`
 }
 
 type UpdateRequest struct {
-	Filter any            `json:"filter,omitempty"`
-	Patch  map[string]any `json:"data,omitempty"`
-	Upsert bool           `json:"upsert,omitempty"`
+	Filter any    `json:"filter,omitempty"`
+	Patch  bson.M `json:"data,omitempty"`
+	Upsert bool   `json:"upsert,omitempty"`
 }
 
 type DeleteRequest struct {

@@ -1,0 +1,133 @@
+
+# 基本介绍
+本服务的功能主要是将 HTTP 请求转换成 MongoDB 请求并转发给后端的 MongoDB Server，以便于前端项目直接通过 HTTP 请求来使用后端存储。
+
+API 的设计基本保持了 MongoDB 的原生概念，仅保留常见的增删改查所需的功能。
+
+# API
+
+可通过发送 POST 请求到 `/docs/{collection}/{action}` 路径来使用改服务，路径中的`collection`代表了要操作的 mongodb collection，即集合。
+`action` 则表示对集合执行的动作，HTTP Body 中为动作的参数，所有参数值都是 mongodb 原生的数据结构。
+
+
+下面是所有支持的 action 的能力说明。
+
+## find
+从集合中查询一组数据，请求参数如下：
+- filter: any, 查询过滤条件
+- projection: map<string, int>, 要查询的字段。
+- sort: <map<string, int> 排序逻辑。
+- limit: 查询文档数量
+- skip: 跳过文档个数
+
+例子：
+
+```
+POST /docs/users/find
+{
+	"filter": {"name": {"$ne": "hello"}},
+	"sort": {"age": -1},
+	"limit": 20,
+	"skip": 20
+}
+```
+
+## findOne
+从集合中查询一组数据，请求参数如下：
+- filter: any, 查询过滤条件
+- projection: map[string]any, 要查询的字段
+
+例子：
+
+```
+POST /docs/users/findOne
+{
+	"filter": {"name": {"$ne": "hello"}}
+}
+```
+
+## insertMany
+向集合中写入多条数据，请求 Body 中的数据是 JSON Lines 的格式，即每行是一条要写入的 JSON 数据。
+
+数据中不应带有`_id`字段的字段，若存在则会被系统自动忽略并覆盖。
+
+例子：
+```
+POST /docs/users/insertMany
+{"name": "xiaoming", "age": 32}
+{"name": "fanghua", "age": 22}
+```
+
+## insertOne
+向集合中写入一条数据，请求 Body 中的数据是一条 JSON Object
+
+例子：
+```
+POST /docs/users/insertOne
+{"name": "xiaoming", "age": 32}
+```
+
+## updateMany
+更新集合中的多条数据，请求参数：
+- filter: 要更新的目标数据的筛选条件
+- patch: 要更新的数据内容
+
+例子：
+```
+POST /docs/users/updateMany
+{
+	"filter": {
+		"name": "fanghua"
+	},
+	"patch": {
+		"$set": {
+			"age": 78
+		}
+	}
+}
+```
+## updateOne
+更新集合中的一条数据，请求参数：
+- filter: 要更新的目标数据的筛选条件
+- patch: 要更新的数据内容
+
+例子：
+```
+POST /docs/users/updateMany
+{
+	"filter": {
+		"_id": "siawer0987z2234234"
+	},
+	"patch": {
+		"$set": {
+			"age": 78
+		}
+	}
+}
+```
+## deleteMany
+删除集合中的多条数据，请求参数：
+- filter: 要更新的目标数据的筛选条件
+
+例子：
+```
+POST /docs/users/deleteMany
+{
+	"filter": {
+		"age": {"$lt": 10}
+	}
+}
+```
+## deleteOne
+删除集合中的一条数据，请求参数：
+- filter: 要更新的目标数据的筛选条件
+
+例子：
+```
+POST /docs/users/deleteOne
+{
+	"filter": {
+		"_id": "siawer0987z2234234"
+	}
+}
+```

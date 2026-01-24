@@ -15,8 +15,9 @@ import (
 )
 
 var (
-	mongoUrl   = flagx.NewString("mongo.uri", "mongodb://127.0.0.1:27017", "the uri of mongodb server")
-	listenAddr = flagx.NewString("listen", "127.0.0.1:9527", "the listen addr of http server")
+	mongoUrl    = flagx.NewString("mongo.uri", "mongodb://127.0.0.1:27017", "the uri of mongodb server")
+	listenAddr  = flagx.NewString("listen", "127.0.0.1:9527", "the listen addr of http server")
+	enableAdmin = flagx.NewBool("admin", false, "enable admin view")
 )
 
 var (
@@ -56,7 +57,9 @@ func main() {
 
 	mux := http.DefaultServeMux
 
-	mux.Handle("/admin/", http.StripPrefix("/admin/", StaticHandler))
+	if *enableAdmin {
+		mux.Handle("/admin/", http.StripPrefix("/admin/", StaticHandler))
+	}
 	mux.Handle("/docs/", http.HandlerFunc(DocHandler))
 	mux.Handle("/ping", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

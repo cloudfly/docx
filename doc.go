@@ -41,6 +41,7 @@ func DocHandler(w http.ResponseWriter, r *http.Request) {
 	case "insertOne":
 		var doc map[string]interface{}
 		if err = json.NewDecoder(r.Body).Decode(&doc); err != nil {
+			log.Ctx(ctx).Error().Err(err).Msg("Invalid JSON")
 			http.Error(w, "Invalid JSON body for document", http.StatusBadRequest)
 			return
 		}
@@ -50,6 +51,7 @@ func DocHandler(w http.ResponseWriter, r *http.Request) {
 	case "findOne":
 		req, err := decodeRequest[FindOneRequest](r)
 		if err != nil {
+			log.Ctx(ctx).Error().Err(err).Msg("Invalid JSON")
 			http.Error(w, "Invalid JSON body for find request", http.StatusBadRequest)
 			return
 		}
@@ -57,6 +59,7 @@ func DocHandler(w http.ResponseWriter, r *http.Request) {
 	case "find":
 		req, err := decodeRequest[FindRequest](r)
 		if err != nil { // Allow empty body for find
+			log.Ctx(ctx).Error().Err(err).Msg("Invalid JSON")
 			http.Error(w, "Invalid JSON body for find request", http.StatusBadRequest)
 			return
 		}
@@ -64,6 +67,7 @@ func DocHandler(w http.ResponseWriter, r *http.Request) {
 	case "updateOne", "updateMany":
 		req, err := decodeRequest[UpdateRequest](r)
 		if err != nil {
+			log.Ctx(ctx).Error().Err(err).Msg("Invalid JSON")
 			http.Error(w, "Invalid JSON body for update request", http.StatusBadRequest)
 			return
 		}
@@ -75,6 +79,7 @@ func DocHandler(w http.ResponseWriter, r *http.Request) {
 	case "deleteOne": // Note: deleteMany is not implemented for safety, but can be added.
 		req, err := decodeRequest[DeleteRequest](r)
 		if err != nil {
+			log.Ctx(ctx).Error().Err(err).Msg("Invalid JSON")
 			http.Error(w, "Invalid JSON body for delete request", http.StatusBadRequest)
 			return
 		}
@@ -82,6 +87,7 @@ func DocHandler(w http.ResponseWriter, r *http.Request) {
 	case "deleteMany": // Note: deleteMany is not implemented for safety, but can be added.
 		req, err := decodeRequest[DeleteRequest](r)
 		if err != nil {
+			log.Ctx(ctx).Error().Err(err).Msg("Invalid JSON")
 			http.Error(w, "Invalid JSON body for delete request", http.StatusBadRequest)
 			return
 		}
@@ -89,6 +95,7 @@ func DocHandler(w http.ResponseWriter, r *http.Request) {
 	case "aggregate":
 		var pipeline []interface{}
 		if err = json.NewDecoder(r.Body).Decode(&pipeline); err != nil {
+			log.Ctx(ctx).Error().Err(err).Msg("Invalid JSON")
 			http.Error(w, "Invalid JSON body for pipeline", http.StatusBadRequest)
 			return
 		}
@@ -174,6 +181,7 @@ func handleFind(ctx context.Context, collection string, req *FindRequest) (inter
 
 func handleInsertOne(ctx context.Context, collection string, document map[string]interface{}) (interface{}, error) {
 	coll := db.Collection(collection)
+	delete(document, "_id")
 	log.Ctx(ctx).Info().Any("document", document).Msgf("Executing insertOne")
 	res, err := coll.InsertOne(ctx, document)
 	if err != nil {
