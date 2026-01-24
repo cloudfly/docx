@@ -1,15 +1,11 @@
-package docx
+package main
 
 import (
 	"errors"
 	"reflect"
 	"strings"
 	"sync"
-
-	"github.com/cloudfly/protox/utils"
 )
-
-type Index = utils.Index
 
 var (
 	ErrCollectionRequired = errors.New("collection can not be provided, try to set by .From() method")

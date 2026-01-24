@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MongoDB API Documentation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans antialiased h-screen overflow-hidden">
+    <div x-data="mongoApp()" class="flex h-full">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-72 bg-white border-r border-gray-200 flex flex-col flex-shrink-0 z-20">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center gap-2 text-gray-900">
+                    <svg class="w-8 h-8 text-primary-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+                    <span class="text-xl font-bold tracking-tight">MongoDocs</span>
+                </div>
+            </div>
+            
+            <nav class="flex-1 overflow-y-auto p-4 space-y-1">
+                <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 px-3">Collection</div>
+                
+                <!-- Collection Setup -->
+                <a href="#setup" 
+                   @click.prevent="scrollTo('setup')"
+                   :class="activeSection === 'setup' ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'"
+                   class="group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors">
+                   <span class="w-2 h-2 rounded-full mr-3" :class="collectionName ? 'bg-primary-500' : 'bg-gray-300'"></span>
+                   Setup
+                </a>
+
+                <div class="mt-6 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 px-3">Operations</div>
+                
+                <template x-for="op in menuItems" :key="op.id">
+                    <a :href="'#' + op.id" 
+                       @click.prevent="scrollTo(op.id)"
+                       :class="activeSection === op.id ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'"
+                       class="group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors">
+                        <span :class="op.badgeClass" class="mr-3 px-1.5 py-0.5 rounded text-[10px] font-bold font-mono min-w-[3rem] text-center" x-text="op.method"></span>
+                        <span x-text="op.label"></span>
+                    </a>
+                </template>
+            </nav>
+            
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex items-center gap-3">
+                   <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                   <span class="text-xs text-gray-500 font-medium">System Online</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto scroll-smooth relative" id="main-scroll" @scroll="onScroll">
+            <div class="max-w-6xl mx-auto px-8 py-12">
+                
+                <!-- Setup Section -->
+                <section id="setup" class="mb-24 scroll-mt-12">
+                    <div class="border-b border-gray-200 pb-8 mb-8">
+                        <h1 class="text-4xl font-bold text-gray-900 mb-4">Getting Started</h1>
+                        <p class="text-lg text-gray-600 max-w-3xl">
+                            Enter the target collection name to begin performing operations. This will be the context for all subsequent API calls.
+                        </p>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 max-w-2xl">
+                        <label for="collectionName" class="block text-sm font-semibold text-gray-700 mb-2">Target Collection</label>
+                        <input 
+                            id="collectionName"
+                            x-model="collectionName" 
+                            type="text" 
+                            placeholder="e.g. users, orders"
+                            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-all font-mono text-sm"
+                            @keyup.enter="loadOperations"
+                        >
+                    </div>
+                </section>
+
+                <!-- Operations -->
+                <div class="space-y-32">
+                    
+                    <!-- Find -->
+                    <div id="find" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12 group">
+                        <!-- Left: Doc & Form -->
+                        <div>
+                            <div class="flex items-center gap-3 mb-6">
+                                <span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold font-mono">GET</span>
+                                <h2 class="text-3xl font-bold text-gray-900">Find Documents</h2>
+                            </div>
+                            <p class="text-gray-600 mb-8 leading-relaxed">
+                                Selects documents in a collection or view and returns a cursor to the selected documents.
+                            </p>
+
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Filter <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                    <div class="relative">
+                                        <textarea x-model="operations.find.filter" rows="3" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 font-mono text-sm outline-none transition-shadow" placeholder='{"status": "active"}'></textarea>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Limit</label>
+                                        <input x-model="operations.find.limit" type="number" placeholder="10" class="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none font-mono text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-semibold text-gray-700 mb-2">Skip</label>
+                                        <input x-model="operations.find.skip" type="number" placeholder="0" class="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none font-mono text-sm">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Sort <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                    <input x-model="operations.find.sort" type="text" placeholder='{"createdAt": -1}' class="w-full px-4 py-2 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none font-mono text-sm">
+                                </div>
+
+                                <div class="pt-4">
+                                    <button 
+                                        @click="executeOperation('find')"
+                                        :disabled="!collectionName || loading.find"
+                                        class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                                    >
+                                        <svg x-show="loading.find" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                        <span x-text="loading.find ? 'Executing...' : 'Run Query'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Code Preview -->
+                        <div class="xl:sticky xl:top-6 self-start">
+                            <div class="bg-gray-900 rounded-xl shadow-xl overflow-hidden ring-1 ring-white/10">
+                                <div class="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                                    <div class="flex space-x-2">
+                                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                    </div>
+                                    <span class="text-xs text-gray-400 font-mono">Response</span>
+                                </div>
+                                <div class="p-4 overflow-x-auto max-h-[600px] custom-scrollbar">
+                                    <pre class="text-sm font-mono text-gray-300"><code x-text="formatResponse('find')"></code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FindOne -->
+                    <div id="findOne" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
+                        <div>
+                            <div class="flex items-center gap-3 mb-6">
+                                <span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold font-mono">GET</span>
+                                <h2 class="text-3xl font-bold text-gray-900">Find One Document</h2>
+                            </div>
+                            <p class="text-gray-600 mb-8">Returns one document that satisfies the specified query criteria.</p>
+
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Filter <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                    <textarea x-model="operations.findOne.filter" rows="3" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none font-mono text-sm" placeholder='{"_id": "..."}'></textarea>
+                                </div>
+                                
+                                <div class="pt-4">
+                                    <button 
+                                        @click="executeOperation('findOne')"
+                                        :disabled="!collectionName || loading.findOne"
+                                        class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                                    >
+                                        <span x-text="loading.findOne ? 'Executing...' : 'Run Query'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="xl:sticky xl:top-6 self-start">
+                            <div class="bg-gray-900 rounded-xl shadow-xl overflow-hidden ring-1 ring-white/10">
+                                <div class="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                                    <div class="flex space-x-2">
+                                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                    </div>
+                                    <span class="text-xs text-gray-400 font-mono">Response</span>
+                                </div>
+                                <div class="p-4 overflow-x-auto max-h-[600px]">
+                                    <pre class="text-sm font-mono text-gray-300"><code x-text="formatResponse('findOne')"></code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- InsertOne -->
+                    <div id="insertOne" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
+                        <div>
+                            <div class="flex items-center gap-3 mb-6">
+                                <span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold font-mono">POST</span>
+                                <h2 class="text-3xl font-bold text-gray-900">Insert Document</h2>
+                            </div>
+                            <p class="text-gray-600 mb-8">Inserts a single document into a collection.</p>
+
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Document <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                    <textarea x-model="operations.insert.document" rows="6" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-mono text-sm" placeholder='{"name": "New User", "status": "active"}'></textarea>
+                                </div>
+                                
+                                <div class="pt-4">
+                                    <button 
+                                        @click="executeOperation('insertOne')"
+                                        :disabled="!collectionName || loading.insertOne"
+                                        class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                                    >
+                                        <span x-text="loading.insertOne ? 'Inserting...' : 'Insert Document'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="xl:sticky xl:top-6 self-start">
+                            <div class="bg-gray-900 rounded-xl shadow-xl overflow-hidden ring-1 ring-white/10">
+                                <div class="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                                    <div class="flex space-x-2">
+                                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                    </div>
+                                    <span class="text-xs text-gray-400 font-mono">Response</span>
+                                </div>
+                                <div class="p-4 overflow-x-auto max-h-[600px]">
+                                    <pre class="text-sm font-mono text-gray-300"><code x-text="formatResponse('insertOne')"></code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- UpdateOne -->
+                    <div id="updateOne" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
+                        <div>
+                            <div class="flex items-center gap-3 mb-6">
+                                <span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold font-mono">PATCH</span>
+                                <h2 class="text-3xl font-bold text-gray-900">Update Document</h2>
+                            </div>
+                            <p class="text-gray-600 mb-8">Update a single document in the collection.</p>
+
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Filter <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                    <textarea x-model="operations.updateOne.filter" rows="3" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none font-mono text-sm" placeholder='{"_id": "..."}'></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Update Data <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                    <textarea x-model="operations.updateOne.data" rows="3" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none font-mono text-sm" placeholder='{"$set": {"status": "inactive"}}'></textarea>
+                                </div>
+                                <div class="flex items-center">
+                                    <input id="upsert" type="checkbox" x-model="operations.updateOne.upsert" class="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded">
+                                    <label for="upsert" class="ml-2 block text-sm text-gray-900">Upsert (Insert if not found)</label>
+                                </div>
+                                
+                                <div class="pt-4">
+                                    <button 
+                                        @click="executeOperation('updateOne')"
+                                        :disabled="!collectionName || loading.updateOne"
+                                        class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                                    >
+                                        <span x-text="loading.updateOne ? 'Updating...' : 'Update Document'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="xl:sticky xl:top-6 self-start">
+                            <div class="bg-gray-900 rounded-xl shadow-xl overflow-hidden ring-1 ring-white/10">
+                                <div class="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                                    <div class="flex space-x-2">
+                                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                    </div>
+                                    <span class="text-xs text-gray-400 font-mono">Response</span>
+                                </div>
+                                <div class="p-4 overflow-x-auto max-h-[600px]">
+                                    <pre class="text-sm font-mono text-gray-300"><code x-text="formatResponse('updateOne')"></code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DeleteOne -->
+                    <div id="deleteOne" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
+                        <div>
+                            <div class="flex items-center gap-3 mb-6">
+                                <span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold font-mono">DEL</span>
+                                <h2 class="text-3xl font-bold text-gray-900">Delete Document</h2>
+                            </div>
+                            <p class="text-gray-600 mb-8">Removes a single document from a collection.</p>
+
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Filter <span class="text-gray-400 font-normal">(JSON)</span></label>
+                                    <textarea x-model="operations.deleteOne.filter" rows="3" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-red-500 outline-none font-mono text-sm" placeholder='{"_id": "..."}'></textarea>
+                                </div>
+                                
+                                <div class="pt-4">
+                                    <button 
+                                        @click="executeOperation('deleteOne')"
+                                        :disabled="!collectionName || loading.deleteOne"
+                                        class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                                    >
+                                        <span x-text="loading.deleteOne ? 'Deleting...' : 'Delete Document'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="xl:sticky xl:top-6 self-start">
+                            <div class="bg-gray-900 rounded-xl shadow-xl overflow-hidden ring-1 ring-white/10">
+                                <div class="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                                    <div class="flex space-x-2">
+                                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                    </div>
+                                    <span class="text-xs text-gray-400 font-mono">Response</span>
+                                </div>
+                                <div class="p-4 overflow-x-auto max-h-[600px]">
+                                    <pre class="text-sm font-mono text-gray-300"><code x-text="formatResponse('deleteOne')"></code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aggregate -->
+                    <div id="aggregate" class="scroll-mt-12 grid grid-cols-1 xl:grid-cols-2 gap-12">
+                        <div>
+                            <div class="flex items-center gap-3 mb-6">
+                                <span class="bg-purple-100 text-purple-700 px-2 py-1 rounded text-xs font-bold font-mono">AGG</span>
+                                <h2 class="text-3xl font-bold text-gray-900">Aggregation</h2>
+                            </div>
+                            <p class="text-gray-600 mb-8">Execute an aggregation pipeline.</p>
+
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-700 mb-2">Pipeline <span class="text-gray-400 font-normal">(JSON Array)</span></label>
+                                    <textarea x-model="operations.aggregate.pipeline" rows="8" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none font-mono text-sm" placeholder='[{"$match": ...}, {"$group": ...}]'></textarea>
+                                </div>
+                                
+                                <div class="pt-4">
+                                    <button 
+                                        @click="executeOperation('aggregate')"
+                                        :disabled="!collectionName || loading.aggregate"
+                                        class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all w-full sm:w-auto"
+                                    >
+                                        <span x-text="loading.aggregate ? 'Executing...' : 'Run Aggregation'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="xl:sticky xl:top-6 self-start">
+                            <div class="bg-gray-900 rounded-xl shadow-xl overflow-hidden ring-1 ring-white/10">
+                                <div class="flex items-center justify-between px-4 py-3 bg-gray-800/50 border-b border-gray-700">
+                                    <div class="flex space-x-2">
+                                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                                    </div>
+                                    <span class="text-xs text-gray-400 font-mono">Response</span>
+                                </div>
+                                <div class="p-4 overflow-x-auto max-h-[600px]">
+                                    <pre class="text-sm font-mono text-gray-300"><code x-text="formatResponse('aggregate')"></code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function mongoApp() {
+            return {
+                collectionName: '',
+                activeSection: 'setup',
+                
+                menuItems: [
+                    { id: 'find', label: 'Find Documents', method: 'GET', badgeClass: 'bg-green-100 text-green-700' },
+                    { id: 'findOne', label: 'Find One', method: 'GET', badgeClass: 'bg-green-100 text-green-700' },
+                    { id: 'insertOne', label: 'Insert Document', method: 'POST', badgeClass: 'bg-blue-100 text-blue-700' },
+                    { id: 'updateOne', label: 'Update Document', method: 'PATCH', badgeClass: 'bg-orange-100 text-orange-700' },
+                    { id: 'deleteOne', label: 'Delete Document', method: 'DEL', badgeClass: 'bg-red-100 text-red-700' },
+                    { id: 'aggregate', label: 'Aggregation', method: 'AGG', badgeClass: 'bg-purple-100 text-purple-700' },
+                ],
+
+                operations: {
+                    find: { filter: '', projection: '', sort: '', limit: '', skip: '' },
+                    findOne: { filter: '', projection: '' },
+                    insert: { document: '' },
+                    updateOne: { filter: '', data: '', upsert: false },
+                    deleteOne: { filter: '' },
+                    aggregate: { pipeline: '' }
+                },
+
+                loading: {
+                    find: false, findOne: false, insertOne: false,
+                    updateOne: false, deleteOne: false, aggregate: false
+                },
+
+                responses: {
+                    find: null, findOne: null, insertOne: null,
+                    updateOne: null, deleteOne: null, aggregate: null
+                },
+
+                init() {
+                    // Optional: Check URL hash on load
+                    if(window.location.hash) {
+                        this.activeSection = window.location.hash.substring(1);
+                    }
+                },
+
+                scrollTo(id) {
+                    this.activeSection = id;
+                    document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+                },
+
+                onScroll(e) {
+                    // Simple scroll spy logic
+                    const main = e.target;
+                    const sections = ['setup', ...this.menuItems.map(m => m.id)];
+                    
+                    for (const id of sections) {
+                        const el = document.getElementById(id);
+                        if (!el) continue;
+                        const rect = el.getBoundingClientRect();
+                        if (rect.top >= 0 && rect.top <= 300) {
+                            this.activeSection = id;
+                            break;
+                        }
+                    }
+                },
+
+                loadOperations() {
+                    if (!this.collectionName.trim()) return;
+                    // Reset responses logic if needed
+                    this.activeSection = 'find';
+                    setTimeout(() => {
+                        const el = document.getElementById('find');
+                        if(el) el.scrollIntoView({ behavior: 'smooth' });
+                    }, 100);
+                },
+
+                formatResponse(op) {
+                    const res = this.responses[op];
+                    if (!res) return '// Ready to execute...';
+                    return JSON.stringify(res, null, 2);
+                },
+
+                async executeOperation(operation) {
+                    if (!this.collectionName.trim()) {
+                        alert('Please set a collection name first');
+                        return;
+                    }
+
+                    this.loading[operation] = true;
+                    this.responses[operation] = null;
+
+                    try {
+                        let url = `/docs/${this.collectionName}/${operation}`;
+                        let body = null;
+                        
+                        // Body construction logic (same as before)
+                        switch(operation) {
+                            case 'find':
+                                body = {
+                                    filter: this.parseJSON(this.operations.find.filter) || {},
+                                    projection: this.parseJSON(this.operations.find.projection) || {},
+                                    sort: this.parseJSON(this.operations.find.sort) || {},
+                                    limit: parseInt(this.operations.find.limit) || 0,
+                                    skip: parseInt(this.operations.find.skip) || 0
+                                };
+                                break;
+                            case 'findOne':
+                                body = {
+                                    filter: this.parseJSON(this.operations.findOne.filter) || {},
+                                    projection: this.parseJSON(this.operations.findOne.projection) || {}
+                                };
+                                break;
+                            case 'insertOne':
+                                body = this.parseJSON(this.operations.insert.document);
+                                if (!body) throw new Error('Invalid document format');
+                                break;
+                            case 'updateOne':
+                                body = {
+                                    filter: this.parseJSON(this.operations.updateOne.filter) || {},
+                                    data: this.parseJSON(this.operations.updateOne.data) || {},
+                                    upsert: this.operations.updateOne.upsert
+                                };
+                                break;
+                            case 'deleteOne':
+                                body = {
+                                    filter: this.parseJSON(this.operations.deleteOne.filter)
+                                };
+                                if (!body.filter) throw new Error('Filter is required');
+                                break;
+                            case 'aggregate':
+                                body = this.parseJSON(this.operations.aggregate.pipeline);
+                                if (!Array.isArray(body)) throw new Error('Pipeline must be an array');
+                                break;
+                        }
+
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: body ? JSON.stringify(body) : undefined
+                        });
+
+                        const result = await response.json();
+                        
+                        if (response.ok) {
+                            this.responses[operation] = {
+                                status: 'success',
+                                code: response.status,
+                                data: result
+                            };
+                        } else {
+                            throw new Error(result.message || 'Operation failed');
+                        }
+                    } catch (error) {
+                        this.responses[operation] = {
+                            status: 'error',
+                            message: error.message
+                        };
+                    } finally {
+                        this.loading[operation] = false;
+                    }
+                },
+
+                parseJSON(str) {
+                    if (!str || str.trim() === '') return null;
+                    try {
+                        return JSON.parse(str);
+                    } catch (e) {
+                        throw new Error(`JSON Error: ${e.message}`);
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
